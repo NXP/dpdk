@@ -703,3 +703,30 @@ void cmd_lime_set_chan_parsed(void *parsed_result,
 	cmd_do_lime_set_chan(txrx, res->chan, res->freqHz);
 }
 
+void cmd_lime_set_gain_parsed(void *parsed_result,
+			      __rte_unused struct cmdline *cl,
+			      __rte_unused void *data)
+{
+	struct cmd_lime_gain_result *res = parsed_result;
+	int32_t max_db;
+	uint32_t txrx;
+
+	if (!strcmp(res->txrx, "tx")) {
+		txrx = QEC_TX_CORR;
+		max_db = LIME_TX_GAIN_MAX_DB;
+	} else if (!strcmp(res->txrx, "rx")) {
+		txrx = QEC_RX_CORR;
+		max_db = LIME_RX_GAIN_MAX_DB;
+	} else {
+		printf("wrong argument: %s\n", res->txrx);
+		return;
+	}
+
+	if (res->gain_db < 0 || res->gain_db > max_db) {
+		printf("%s gain %d dB out of range [0, %d]\n",
+		       res->txrx, res->gain_db, max_db);
+		return;
+	}
+
+	cmd_do_lime_set_gain(txrx, res->chan, res->gain_db);
+}

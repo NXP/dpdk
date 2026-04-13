@@ -50,7 +50,8 @@
 	"\tvspa debug\n" \
 	"\tvspa benchmark size <size_bytes> mode <read/write> dma <num of DMAs> iter <number of iterations>\n" \
 	"\tvspa fr1fr2_test_tool host-handshake-bypass-flag <0/1>\n"\
-	"\tlime <tx/rx> chan <chanID> freq <freq_Hz>\n"
+	"\tlime <tx/rx> <chanID> freq <freq_Hz>\n"\
+	"\tlime <tx/rx> <chanID> gain <gain_dB> (tx 0..52, rx 0..30)\n"
 
 /* add your callbacks here */
 extern void cmd_quit_parsed(void *parsed_result, struct cmdline *cl, void *data);
@@ -85,6 +86,7 @@ extern void cmd_tdd_config_ul_ta_parsed(void *parsed_result, struct cmdline *cl,
 extern void cmd_tdd_time_offset_parsed(void *parsed_result, struct cmdline *cl, void *data);
 extern void cmd_tdd_sfn_slot_parsed(void *parsed_result, struct cmdline *cl, void *data);
 extern void cmd_lime_set_chan_parsed(void *parsed_result, struct cmdline *cl, void *data);
+extern void cmd_lime_set_gain_parsed(void *parsed_result, struct cmdline *cl, void *data);
 
 #if 0
 extern void cmd_cell_search_parsed(void *parsed_result, struct cmdline *cl, void *data);
@@ -1144,6 +1146,43 @@ static cmdline_parse_inst_t cmd_lime = {
 	}
 };
 
+/* LMS7002M gain ranges accepted by the M4 firmware */
+#define LIME_TX_GAIN_MAX_DB 52
+#define LIME_RX_GAIN_MAX_DB 30
+
+struct cmd_lime_gain_result {
+	cmdline_fixed_string_t lime;
+	cmdline_fixed_string_t txrx;
+	uint32_t chan;
+	cmdline_fixed_string_t gain;
+	int32_t gain_db;
+};
+
+static cmdline_parse_token_string_t cmd_lime_gain_tok =
+	TOKEN_STRING_INITIALIZER(struct cmd_lime_gain_result, lime, "lime");
+static cmdline_parse_token_string_t cmd_lime_gain_txrx_tok =
+	TOKEN_STRING_INITIALIZER(struct cmd_lime_gain_result, txrx, "tx#rx");
+static cmdline_parse_token_num_t cmd_lime_gain_chan_tok =
+	TOKEN_NUM_INITIALIZER(struct cmd_lime_gain_result, chan, RTE_UINT32);
+static cmdline_parse_token_string_t cmd_lime_gain_gain_tok =
+	TOKEN_STRING_INITIALIZER(struct cmd_lime_gain_result, gain, "gain");
+static cmdline_parse_token_num_t cmd_lime_gain_gain_db_tok =
+	TOKEN_NUM_INITIALIZER(struct cmd_lime_gain_result, gain_db, RTE_INT32);
+
+static cmdline_parse_inst_t cmd_lime_gain = {
+	.f = cmd_lime_set_gain_parsed,
+	.data = NULL,
+	.help_str = "lime <tx|rx> <chanID> gain <gain_dB>",
+	.tokens = {
+		(void *)&cmd_lime_gain_tok,
+		(void *)&cmd_lime_gain_txrx_tok,
+		(void *)&cmd_lime_gain_chan_tok,
+		(void *)&cmd_lime_gain_gain_tok,
+		(void *)&cmd_lime_gain_gain_db_tok,
+		NULL,
+	}
+};
+
 static __rte_used cmdline_parse_ctx_t ctx[] = {
 	&cmd_quit,
 	&cmd_help,
@@ -1184,6 +1223,7 @@ static __rte_used cmdline_parse_ctx_t ctx[] = {
 	&cmd_tti_stats,
 	&cmd_debug,
 	&cmd_lime,
+	&cmd_lime_gain,
 	NULL
 };
 

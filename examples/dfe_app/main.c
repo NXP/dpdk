@@ -597,7 +597,7 @@ void cmd_do_qec_config(uint32_t tx_rx, uint32_t mode, uint32_t index, uint32_t v
 
 }
 
-/* config qec parameters */
+/* config lime RFIC parameters */
 void cmd_do_lime_set_chan(uint32_t tx_rx, uint32_t chan, uint64_t value)
 {
 	struct dfe_msg *msg;
@@ -629,6 +629,32 @@ void cmd_do_lime_set_chan(uint32_t tx_rx, uint32_t chan, uint64_t value)
 	if (ret < 0)
 		app_print_err("Failed to send IPC message\n");
 
+}
+
+void cmd_do_lime_set_gain(uint32_t tx_rx, uint32_t chan, int32_t value)
+{
+	struct dfe_msg *msg;
+	int ret;
+
+	app_print_info("Send Lime set gain command\n");
+
+	msg = (struct dfe_msg *)get_tx_buf(BBDEV_IPC_H2M_QUEUE);
+	if (!msg)
+		return;
+
+	if (tx_rx == QEC_TX_CORR)
+		msg->type = DFE_LMS7002M_TX_CH_SET_GAIN;
+	else
+		msg->type = DFE_LMS7002M_RX_CH_SET_GAIN;
+	msg->payload[0] = chan;
+	msg->payload[1] = value;
+
+	/* user wants his answer */
+	wait_response = 1;
+
+	ret = send_dfe_command(msg);
+	if (ret < 0)
+		app_print_err("Failed to send IPC message\n");
 }
 
 /* command to wait for msg response - helper when cmdline is flooded with cmds */
