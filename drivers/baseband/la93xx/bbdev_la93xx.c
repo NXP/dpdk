@@ -1178,6 +1178,9 @@ la93xx_bbdev_create(struct rte_vdev_device *vdev,
 	if (ret) {
 		BBDEV_LA93XX_PMD_ERR("IPC Setup failed for %s", name);
 		rte_free(bbdev->data->dev_private);
+		bbdev->data->dev_private = NULL;
+		/* release so no half-initialized bbdev (dev_ops == NULL) stays visible */
+		rte_bbdev_release(bbdev);
 		return ret;
 	}
 	bbdev->dev_ops = &pmd_ops;
